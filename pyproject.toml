@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "animedesk"
+version = "0.1.0"
+description = "Zero-server cross-OS anime command center: official on-air schedule (bangumi-data), Bangumi/AniList progress sync, local library parser, mpv/dandanplay launcher, and safe Trash removal."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Fcp888" }]
+dependencies = []
+
+[project.scripts]
+animedesk = "animedesk.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+animedesk = ["static/*", "static/assets/*"]
