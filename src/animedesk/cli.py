@@ -33,7 +33,18 @@ def _emit(payload: object, as_json: bool) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     _utf8_stdio()
-    parser = argparse.ArgumentParser(prog="animedesk", description="Zero-server cross-OS anime command center.")
+    parser = argparse.ArgumentParser(
+        prog="animedesk",
+        description="Zero-server cross-OS anime command center.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Examples:\n"
+            "  animedesk serve                           Start local UI and open browser\n"
+            "  animedesk serve --port 8765 --no-browser  Start on fixed port without opening browser\n"
+            "  animedesk scan \"D:\\Anime\" --json          Read-only scan folder for gaps and duplicates\n"
+            "  animedesk refresh-schedule                Fetch and cache latest bangumi-data schedule"
+        ),
+    )
     parser.add_argument("--version", action="version", version=f"animedesk {__version__}")
     parser.add_argument("--data-dir", type=Path, default=None, help="Override data directory (default ~/.animedesk).")
     sub = parser.add_subparsers(dest="command")

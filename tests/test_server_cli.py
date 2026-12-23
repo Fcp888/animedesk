@@ -7,6 +7,7 @@ import urllib.error
 import urllib.request
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from animedesk.cli import main as cli_main
 from animedesk.server import create_server
@@ -61,6 +62,32 @@ class ServerAndCliTests(unittest.TestCase):
                     rm = json.loads(resp.read().decode("utf-8"))
                 self.assertTrue(rm["removed_local"])
                 self.assertEqual(rm["trashed"], [])
+
+                # Health check and offline sync preview report connection flags
+                with urllib.request.urlopen(url + "api/health", timeout=5) as resp:
+                    health = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(health["ok"])
+
+                with patch("animedesk.routes.get_token", return_value=""):
+                    req_sync = urllib.request.Request(
+                        url + "api/sync/preview",
+                        data=json.dumps({"strategy": "max_progress"}).encode("utf-8"),
+                        headers={"Content-Type": "application/json", "X-AnimeDesk-Token": ctx.csrf_token},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req_sync, timeout=5) as resp:
+                        sync_res = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(sync_res["connected"], {"bangumi": False, "anilist": False})
+                self.assertIn("plan", sync_res)
+
+                # Invalid Host header must be rejected 403
+                bad_host_req = urllib.request.Request(
+                    url + "api/health",
+                    headers={"Host": "evil.example.com"},
+                )
+                with self.assertRaises(urllib.error.HTTPError) as cm_host:
+                    urllib.request.urlopen(bad_host_req, timeout=5)
+                self.assertEqual(cm_host.exception.code, 403)
             finally:
                 server.shutdown()
                 server.server_close()
@@ -87,6 +114,16 @@ class ServerAndCliTests(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(cli_main(["--data-dir", str(data_dir), "export", str(backup)]), 0)
             self.assertTrue(backup.is_file())
+
+    def test_cli_help_includes_examples(self):
+        out = io.StringIO()
+        with self.assertRaises(SystemExit) as cm:
+            with redirect_stdout(out):
+                cli_main(["--help"])
+        self.assertEqual(cm.exception.code, 0)
+        text = out.getvalue()
+        self.assertIn("Examples:", text)
+        self.assertIn("animedesk serve --port 8765 --no-browser", text)
 
 
 if __name__ == "__main__":

@@ -103,6 +103,34 @@ export interface SyncAction {
   writes: string[]
 }
 
+export type Tab = 'schedule' | 'tracking' | 'library' | 'settings'
+
+export interface ToastState {
+  msg: string
+  err?: boolean
+  actionLabel?: string
+  actionTab?: Tab
+}
+
+export interface DeleteTarget {
+  id: string
+  title: string
+  subtitle: string
+  series_key: string
+  bgm_id: number
+  anilist_id: number
+  file_count: number
+  total_bytes: number
+}
+
+export interface BackupPreview {
+  data: unknown
+  added: number
+  updated: number
+  unchanged: number
+  fileName: string
+}
+
 export interface BootstrapData {
   version: string
   csrf: string
