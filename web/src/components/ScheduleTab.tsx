@@ -73,7 +73,7 @@ export function ScheduleTab({ source, items, tracked, en, busy, onRefresh, onOpe
 
       {source === 'demo' && (
         <div className="notice">
-          {t('当前展示内置离线示例数据。点击右上角「刷新新番表」即可下载真实 bangumi-data 到本地缓存。', 'Showing offline demo entries. Click Refresh schedule to cache live bangumi-data locally.')}
+          {t('当前展示内置离线示例数据。点击上方「刷新新番表」即可下载真实 bangumi-data 到本地缓存。', 'Showing offline demo entries. Click Refresh schedule above to cache live bangumi-data locally.')}
         </div>
       )}
 
