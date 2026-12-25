@@ -105,16 +105,23 @@ def _handle_tracked_bump(ctx: AnimeDeskContext, body: dict[str, Any]) -> RouteRe
     cur.pop("updated_at", None)
     saved = ctx.store.upsert_tracked(cur)
     cloud_notes: list[str] = []
+    cloud_errors: list[str] = []
     if body.get("sync_cloud"):
         bgm_tok = get_token("bangumi")
         al_tok = get_token("anilist")
         if bgm_tok and saved["bgm_id"]:
-            bgm_update_collection(bgm_tok, saved["bgm_id"], saved["status"], saved["watched"])
-            cloud_notes.append("bangumi")
+            try:
+                bgm_update_collection(bgm_tok, saved["bgm_id"], saved["status"], saved["watched"])
+                cloud_notes.append("bangumi")
+            except Exception as exc:
+                cloud_errors.append(f"bangumi: {exc}")
         if al_tok and saved["anilist_id"]:
-            anilist_update_entry(al_tok, saved["anilist_id"], saved["status"], saved["watched"])
-            cloud_notes.append("anilist")
-    return _ok({"item": saved, "synced": cloud_notes})
+            try:
+                anilist_update_entry(al_tok, saved["anilist_id"], saved["status"], saved["watched"])
+                cloud_notes.append("anilist")
+            except Exception as exc:
+                cloud_errors.append(f"anilist: {exc}")
+    return _ok({"item": saved, "synced": cloud_notes, "cloud_errors": cloud_errors})
 
 
 def _handle_tracked_remove(ctx: AnimeDeskContext, body: dict[str, Any]) -> RouteResult:

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Check, ExternalLink, Plus, RefreshCw } from 'lucide-react'
 import type { ScheduleItem, TrackedSeries } from '../types'
 
+const PAGE_SIZE = 40
 const WEEKDAYS_ZH = ['全部', '周一', '周二', '周三', '周四', '周五', '周六', '周日']
 const WEEKDAYS_EN = ['All', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -21,6 +22,7 @@ export function ScheduleTab({ source, items, tracked, en, busy, onRefresh, onOpe
   const [weekday, setWeekday] = useState(0)
   const [query, setQuery] = useState('')
   const [onlyOnair, setOnlyOnair] = useState(false)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
   const weekdays = en ? WEEKDAYS_EN : WEEKDAYS_ZH
 
@@ -56,6 +58,9 @@ export function ScheduleTab({ source, items, tracked, en, busy, onRefresh, onOpe
       trackedIds.titles.has(item.title.trim().toLowerCase()),
     )
 
+  const visibleItems = filtered.slice(0, visibleCount)
+  const remaining = filtered.length - visibleItems.length
+
   return (
     <section className="card">
       <div className="card-head">
@@ -83,24 +88,24 @@ export function ScheduleTab({ source, items, tracked, en, busy, onRefresh, onOpe
           type="search"
           placeholder={t('搜索番名 / 原名 / 英文名', 'Search title / original / English')}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setVisibleCount(PAGE_SIZE) }}
         />
         <label className="inline-check">
-          <input type="checkbox" checked={onlyOnair} onChange={(e) => setOnlyOnair(e.target.checked)} />
+          <input type="checkbox" checked={onlyOnair} onChange={(e) => { setOnlyOnair(e.target.checked); setVisibleCount(PAGE_SIZE) }} />
           {t('仅看有正版链接', 'Official links only')}
         </label>
       </div>
 
       <div className="days">
         {weekdays.map((w, i) => (
-          <button key={w} className={`sm ${weekday === i ? 'active' : ''}`} onClick={() => setWeekday(i)}>
+          <button key={w} className={`sm ${weekday === i ? 'active' : ''}`} onClick={() => { setWeekday(i); setVisibleCount(PAGE_SIZE) }}>
             {w}
           </button>
         ))}
       </div>
 
       <div className="grid2">
-        {filtered.slice(0, 40).map((item) => {
+        {visibleItems.map((item) => {
           const already = isTracked(item)
           return (
             <article key={item.key} className="anime-card">
@@ -135,11 +140,34 @@ export function ScheduleTab({ source, items, tracked, en, busy, onRefresh, onOpe
         })}
       </div>
 
+      {filtered.length > 0 && (
+        <div className="row-between">
+          <span className="sub">
+            {t(
+              `共 ${filtered.length} 条，当前显示 ${visibleItems.length} 条`,
+              `Showing ${visibleItems.length} of ${filtered.length}`,
+            )}
+          </span>
+          {remaining > 0 && (
+            <button
+              type="button"
+              className="sm"
+              onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+            >
+              {t(
+                `显示更多（+${Math.min(PAGE_SIZE, remaining)}）`,
+                `Show more (+${Math.min(PAGE_SIZE, remaining)})`,
+              )}
+            </button>
+          )}
+        </div>
+      )}
+
       {!filtered.length && (
         <div className="empty">
           <p>{t('没有匹配的番剧，试试清空搜索词或切换星期筛选。', 'No matching titles. Clear the search or pick another weekday.')}</p>
           {(query || weekday !== 0 || onlyOnair) && (
-            <button className="sm" onClick={() => { setQuery(''); setWeekday(0); setOnlyOnair(false) }}>
+            <button className="sm" onClick={() => { setQuery(''); setWeekday(0); setOnlyOnair(false); setVisibleCount(PAGE_SIZE) }}>
               {t('重置筛选', 'Reset filters')}
             </button>
           )}

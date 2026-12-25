@@ -93,6 +93,53 @@ class ServerAndCliTests(unittest.TestCase):
                 server.server_close()
                 store.close()
 
+    def test_tracked_bump_cloud_error_returns_200(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp), seed_demo=True)
+            server, ctx, url = create_server(store, port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req_create = urllib.request.Request(
+                    url + "api/tracked",
+                    data=json.dumps({
+                        "title": "Cloud Error Test",
+                        "total": 12,
+                        "watched": 1,
+                        "bgm_id": 123,
+                        "anilist_id": 456,
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "X-AnimeDesk-Token": ctx.csrf_token},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_create, timeout=5) as resp:
+                    created = json.loads(resp.read().decode("utf-8"))["item"]
+
+                with (
+                    patch("animedesk.routes.get_token", return_value="fake-tok"),
+                    patch("animedesk.routes.bgm_update_collection", side_effect=RuntimeError("bgm boom")),
+                    patch("animedesk.routes.anilist_update_entry") as mock_al,
+                ):
+                    req_bump = urllib.request.Request(
+                        url + "api/tracked/bump",
+                        data=json.dumps({"id": created["id"], "sync_cloud": True}).encode("utf-8"),
+                        headers={"Content-Type": "application/json", "X-AnimeDesk-Token": ctx.csrf_token},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req_bump, timeout=5) as resp:
+                        self.assertEqual(resp.status, 200)
+                        bumped = json.loads(resp.read().decode("utf-8"))
+
+                mock_al.assert_called_once_with("fake-tok", 456, "watching", 2)
+                self.assertEqual(bumped["item"]["watched"], 2)
+                self.assertEqual(bumped["synced"], ["anilist"])
+                self.assertEqual(bumped["cloud_errors"], ["bangumi: bgm boom"])
+                self.assertEqual(store.get_tracked(created["id"])["watched"], 2)
+            finally:
+                server.shutdown()
+                server.server_close()
+                store.close()
+
     def test_cli_scan_export_import(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

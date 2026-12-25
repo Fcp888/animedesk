@@ -11,11 +11,31 @@ import { TrackingTab } from './components/TrackingTab'
 import type { Tab } from './types'
 import { useAnimeDesk } from './useAnimeDesk'
 
+const LANG_KEY = 'animedesk.lang'
+
+function readInitialEn(): boolean {
+  try {
+    return window.localStorage.getItem(LANG_KEY) === 'en'
+  } catch {
+    return false
+  }
+}
+
 export default function App() {
-  const [en, setEn] = useState(false)
+  const [en, setEn] = useState<boolean>(readInitialEn)
   const [tab, setTab] = useState<Tab>('schedule')
   const t = (zh: string, english: string) => (en ? english : zh)
   const vm = useAnimeDesk(en)
+
+  const toggleLang = () => {
+    const next = !en
+    setEn(next)
+    try {
+      window.localStorage.setItem(LANG_KEY, next ? 'en' : 'zh')
+    } catch {
+      // Ignore storage errors (e.g. disabled storage or privacy mode).
+    }
+  }
 
   if (vm.loading) {
     return <div className="shell"><div className="card">{t('正在加载本地数据…', 'Loading local store…')}</div></div>
@@ -54,7 +74,7 @@ export default function App() {
         <div className="topbar-right">
           <span className={`pill ${bgmConnected ? 'ok' : ''}`}>Bangumi {bgmConnected ? '●' : '○'}</span>
           <span className={`pill ${alConnected ? 'ok' : ''}`}>AniList {alConnected ? '●' : '○'}</span>
-          <button className="sm" onClick={() => setEn((v) => !v)}>{en ? '中文' : 'EN'}</button>
+          <button className="sm" onClick={toggleLang}>{en ? '中文' : 'EN'}</button>
         </div>
       </header>
 

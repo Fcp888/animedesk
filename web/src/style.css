@@ -10,6 +10,7 @@
   --primary-hover: #0d5e58;
   --primary-fg: #ffffff;
   --danger: #b91c1c;
+  --danger-fg: #fff;
   --danger-bg: #fef2f2;
   --warn: #b45309;
   --warn-bg: #fffbeb;
@@ -29,6 +30,7 @@
     --primary-hover: #2dd4bf;
     --primary-fg: #06211f;
     --danger: #f87171;
+    --danger-fg: #2a0808;
     --danger-bg: rgba(185, 28, 28, 0.16);
     --warn: #fbbf24;
     --warn-bg: rgba(180, 83, 9, 0.18);
@@ -51,7 +53,7 @@ button.primary { background: var(--primary); border-color: transparent; color: v
 button.primary:hover:not(:disabled) { background: var(--primary-hover); }
 button.danger { border-color: var(--danger); color: var(--danger); background: var(--card); }
 button.danger:hover:not(:disabled) { background: var(--danger-bg); }
-button.danger-solid { background: var(--danger); border-color: transparent; color: #fff; }
+button.danger-solid { background: var(--danger); border-color: transparent; color: var(--danger-fg); }
 button.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
 
 .shell { max-width: 1180px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }

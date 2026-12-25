@@ -89,16 +89,34 @@ export function useAnimeDesk(en: boolean) {
 
   const bump = (series: TrackedSeries) =>
     runAction(series.id, async () => {
-      const res = await apiPost<{ item: TrackedSeries; synced: string[] }>('/api/tracked/bump', {
-        id: series.id,
-        sync_cloud: Boolean(
-          data?.keychain.accounts.bangumi.connected || data?.keychain.accounts.anilist.connected,
-        ),
-      })
+      const res = await apiPost<{ item: TrackedSeries; synced: string[]; cloud_errors?: string[] }>(
+        '/api/tracked/bump',
+        {
+          id: series.id,
+          sync_cloud: Boolean(
+            data?.keychain.accounts.bangumi.connected || data?.keychain.accounts.anilist.connected,
+          ),
+        },
+      )
       await refreshBootstrap()
       if (detailSeries?.id === series.id) setDetailSeries(res.item)
       const extra = res.synced.length ? ` (${res.synced.join(', ')})` : ''
-      notify(t(`《${res.item.title}》进度已更新至 ${res.item.watched}/${res.item.total}${extra}`, `Updated ${res.item.title} to ${res.item.watched}/${res.item.total}${extra}`))
+      const base = t(
+        `《${res.item.title}》进度已更新至 ${res.item.watched}/${res.item.total}${extra}`,
+        `Updated ${res.item.title} to ${res.item.watched}/${res.item.total}${extra}`,
+      )
+      const errs = res.cloud_errors ?? []
+      if (errs.length) {
+        notify(
+          t(
+            `${base}，但云端同步失败：${errs.join('; ')}`,
+            `${base}, but cloud sync failed: ${errs.join('; ')}`,
+          ),
+          true,
+        )
+      } else {
+        notify(base)
+      }
     })
 
   const openUrl = (url: string, label: string) =>

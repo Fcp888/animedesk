@@ -69,7 +69,7 @@ def _win_write(target: str, secret: str) -> None:
     cred.CredentialBlob = ctypes.cast(buf, ctypes.c_void_p)
     cred.Persist = 2  # CRED_PERSIST_LOCAL_MACHINE
     cred.UserName = SERVICE
-    advapi = ctypes.windll.advapi32
+    advapi = ctypes.WinDLL("advapi32", use_last_error=True)
     advapi.CredWriteW.argtypes = [ctypes.POINTER(CREDENTIALW), wintypes.DWORD]
     advapi.CredWriteW.restype = wintypes.BOOL
     if not advapi.CredWriteW(ctypes.byref(cred), 0):
